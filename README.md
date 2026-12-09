@@ -135,3 +135,4 @@ The app runs on `http://localhost:5173`.
 
 **Shokri Samara**, Full Stack Developer
 [GitHub](https://github.com/Shokri2) · [LinkedIn](https://www.linkedin.com/in/shokri-samara)
+

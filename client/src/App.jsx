@@ -42,7 +42,7 @@ const ManageServices = lazy(
   () => import("./Components/Admin/manage/ManageServices/ManageServices.jsx"),
 );
 const ManageAppointments = lazy(
-  () => import("./Components/Admin/manage/ManageAppointments"),
+  () => import("./Components/Admin/manage/ManageAppointments/ManageAppointments.jsx"),
 );
 const DoctorDashboard = lazy(
   () => import("./Components/doctor/DoctorDashboard.jsx"),

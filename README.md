@@ -19,25 +19,31 @@ _Hosted on Render's free tier, so the backend sleeps when idle: the first load c
 ## Features
 
 **Patients (user)**
-- Register, log in and manage their profile
-- Browse doctors, services and categories
-- Book appointments and track their own bookings
+- Register and log in
+- Browse doctors and services
+- Book appointments and track them from their dashboard
+- A doctor can't be booked twice at the same time
 
 **Doctors**
 - Dedicated doctor dashboard
-- View the appointments assigned to them
+- View and complete the appointments assigned to them
+- See their own shifts and update the shift status
 
 **Admins**
 - Admin dashboard with a sidebar layout
 - Manage users and change their roles
-- Manage doctors, services, categories and the menu
+- Manage doctors, services and categories
+- New doctors get a random temporary password, shown once
 - Manage doctor shifts
 - Manage all appointments and update their status
 
 **Security**
 - JWT authentication
 - Passwords hashed with bcrypt
-- Route protection middleware: `protect`, `adminOnly`, `doctorOnly`
+- Route protection middleware: `protect`, `adminOnly`, `doctorOnly`, `selfOrAdmin`
+- Patients can only read their own data; the owner of a booking comes from the token, never from the request
+- The account and its role are checked in the database on every request
+- Rate limits on login and register, Helmet headers, CORS restricted to `CLIENT_URL`
 - Protected routes on the frontend per role
 
 ## Tech stack
@@ -45,8 +51,9 @@ _Hosted on Render's free tier, so the backend sleeps when idle: the first load c
 | Layer | Tools |
 |---|---|
 | Frontend | React 19, Vite, Material UI, React Router 7, Axios, Swiper, React Hot Toast |
-| Backend | Node.js, Express 5, Mongoose, JWT, bcrypt, CORS |
+| Backend | Node.js, Express 5, Mongoose, JWT, bcrypt, Helmet, express-rate-limit |
 | Database | MongoDB |
+| Testing | node:test, Supertest, mongodb-memory-server, GitHub Actions |
 
 ## Project structure
 
@@ -59,13 +66,16 @@ Backend2026-Clinic/
 │       ├── Context/        # User context
 │       └── api.js          # Axios instance
 └── Server/                 # Express backend
-    ├── index.js
+    ├── index.js            # Starts the server
+    ├── tests/              # API tests
     └── src/
+        ├── app.js          # Express app
         ├── config/         # MongoDB connection
         ├── controller/
-        ├── middleware/     # protect, adminOnly, doctorOnly
+        ├── middleware/     # protect, adminOnly, doctorOnly, selfOrAdmin, errors
         ├── model/          # User, Doctor, Appointment, Booking, Service, Shift ...
-        └── router/
+        ├── router/
+        └── scripts/        # createAdmin, createDoctorAccounts
 ```
 
 ## API overview
@@ -84,7 +94,7 @@ All routes are prefixed with `/api`.
 ## Getting started
 
 ### Requirements
-- Node.js 18+
+- Node.js 20+
 - A MongoDB database (local or MongoDB Atlas)
 
 ### 1. Backend
@@ -92,24 +102,26 @@ All routes are prefixed with `/api`.
 ```bash
 cd Server
 npm install
-```
-
-Create `Server/.env`:
-
-```env
-PORT=3000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
-```
-
-```bash
+cp .env.example .env    # then fill in the values
 npm run dev     # or: npm start
 ```
 
-To create the first admin account:
+To create the admin account (or reset its password), set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, then:
 
 ```bash
-node src/createAdmin.js
+npm run create:admin
+```
+
+To give every doctor a new random password:
+
+```bash
+npm run create:doctors -- --reset
+```
+
+Run the tests (they use an in-memory MongoDB):
+
+```bash
+npm test
 ```
 
 ### 2. Frontend
@@ -117,15 +129,7 @@ node src/createAdmin.js
 ```bash
 cd client
 npm install
-```
-
-Create `client/.env`:
-
-```env
-VITE_API_URL=http://localhost:3000/api
-```
-
-```bash
+cp .env.example .env
 npm run dev
 ```
 

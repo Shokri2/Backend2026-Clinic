@@ -1,228 +1,139 @@
 import {
   Box,
+  Divider,
+  IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Divider,
-  IconButton,
   Tooltip,
 } from "@mui/material";
-
-import {
-  Dashboard,
-  People,
-  MedicalServices,
-  Event,
-  Schedule,
-  Category,
-  Logout,
-  Menu,
-  ChevronLeft,
-} from "@mui/icons-material";
-
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ChevronLeft, Logout, Menu } from "@mui/icons-material";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../Hooks/useAuth";
+import { colors, poppins } from "../../styles";
+import { ADMIN_MENU } from "./menu";
 
-export default function Sidebar() {
+const HOVER = "#1b4d3a";
+const LOGOUT = "#ffb4b4";
+
+function SidebarItem({ icon, text, open, onClick, current, color = "white", mb, hover }) {
+  return (
+    <Tooltip title={open ? "" : text} placement="right" arrow>
+      <ListItemButton
+        aria-label={text}
+        aria-current={current ? "page" : undefined}
+        onClick={onClick}
+        sx={{
+          color,
+          mb,
+          borderRadius: 2,
+          justifyContent: open ? "flex-start" : "center",
+          px: open ? 2 : 1.5,
+          "&:hover": hover,
+        }}
+      >
+        <ListItemIcon
+          sx={{
+            color,
+            minWidth: open ? 40 : 0,
+            mr: open ? 1 : 0,
+            justifyContent: "center",
+          }}
+        >
+          {icon}
+        </ListItemIcon>
+
+        {open && (
+          <ListItemText
+            primary={text}
+            sx={{ "& .MuiListItemText-primary": poppins }}
+          />
+        )}
+      </ListItemButton>
+    </Tooltip>
+  );
+}
+
+// `open` shows the labels, `onToggle` runs on the arrow or menu button,
+// `onNavigate` runs after a page is chosen
+export default function Sidebar({ open, onToggle, onNavigate }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { logout } = useAuth();
+  const width = open ? 260 : 70;
 
-  const [open, setOpen] = useState(true);
+  const goTo = (path) => {
+    navigate(path);
+    onNavigate?.();
+  };
 
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
-  const menuItem = (icon, text, path) => {
-    return (
-      <Tooltip title={!open ? text : ""} placement="right" arrow>
-        <ListItemButton
-          onClick={() => navigate(path)}
-          sx={{
-            borderRadius: 2,
-            mb: 1,
-
-            justifyContent: open ? "flex-start" : "center",
-
-            px: open ? 2 : 1.5,
-
-            "&:hover": {
-              backgroundColor: "#1b4d3a",
-            },
-          }}
-        >
-          <ListItemIcon
-            sx={{
-              color: "white",
-
-              minWidth: open ? 40 : 0,
-
-              mr: open ? 1 : 0,
-
-              justifyContent: "center",
-            }}
-          >
-            {icon}
-          </ListItemIcon>
-
-          {open && (
-            <ListItemText
-              primary={text}
-              sx={{
-                "& .MuiListItemText-primary": {
-                  fontFamily: "Poppins",
-                },
-              }}
-            />
-          )}
-        </ListItemButton>
-      </Tooltip>
-    );
-  };
-
   return (
     <Box
+      component="nav"
+      aria-label="Admin"
       sx={{
-        width: open ? "260px" : "70px",
-        minWidth: open ? "260px" : "70px",
-
-        height: "100vh",
-
-        backgroundColor: "#12372A",
-
+        width,
+        minWidth: width,
+        height: "100dvh",
+        backgroundColor: colors.dark,
         color: "white",
-
         p: open ? 2 : 1,
-
         display: "flex",
         flexDirection: "column",
-
         boxSizing: "border-box",
-
         overflow: "hidden",
-
         transition: "width 0.3s ease, min-width 0.3s ease, padding 0.3s ease",
       }}
     >
-      {/* ================= TOGGLE ================= */}
-
       <Box
         sx={{
           display: "flex",
-
           justifyContent: open ? "flex-end" : "center",
-
           alignItems: "center",
-
           mb: 2,
         }}
       >
         <IconButton
-          onClick={() => setOpen((prev) => !prev)}
-          sx={{
-            color: "white",
-
-            "&:hover": {
-              backgroundColor: "#1b4d3a",
-            },
-          }}
+          aria-label={open ? "Close menu" : "Open menu"}
+          onClick={onToggle}
+          sx={{ color: "white", "&:hover": { backgroundColor: HOVER } }}
         >
           {open ? <ChevronLeft /> : <Menu />}
         </IconButton>
       </Box>
 
-      {/* ================= MENU ================= */}
-
-      <List
-        sx={{
-          flex: 1,
-          overflow: "hidden",
-        }}
-      >
-        {menuItem(<Dashboard />, "Dashboard", "/admin/dashboard")}
-
-        {menuItem(<People />, "Manage Users", "/admin/manage-users")}
-
-        {menuItem(
-          <MedicalServices />,
-          "Manage Doctors",
-          "/admin/manage-doctors",
-        )}
-
-        {menuItem(
-          <MedicalServices />,
-          "Manage Services",
-          "/admin/manage-services",
-        )}
-
-        {menuItem(
-          <Event />,
-          "Manage Appointments",
-          "/admin/manage-appointments",
-        )}
-
-        {menuItem(<Schedule />, "Manage Shifts", "/admin/manage-shifts")}
-
-        {menuItem(<Category />, "Manage Categories", "/admin/manage-categories")}
+      <List sx={{ flex: 1, overflowX: "hidden", overflowY: "auto" }}>
+        {ADMIN_MENU.map(({ text, path, icon }) => (
+          <SidebarItem
+            key={path}
+            icon={icon}
+            text={text}
+            open={open}
+            current={pathname === path}
+            onClick={() => goTo(path)}
+            mb={1}
+            hover={{ backgroundColor: HOVER }}
+          />
+        ))}
       </List>
 
-      {/* ================= LOGOUT ================= */}
-
-      <Divider
-        sx={{
-          borderColor: "rgba(255,255,255,0.2)",
-          mb: 1,
-        }}
-      />
+      <Divider sx={{ borderColor: "rgba(255,255,255,0.2)", mb: 1 }} />
 
       <List>
-        <Tooltip title={!open ? "Logout" : ""} placement="right" arrow>
-          <ListItemButton
-            onClick={handleLogout}
-            sx={{
-              borderRadius: 2,
-
-              color: "#ffb4b4",
-
-              justifyContent: open ? "flex-start" : "center",
-
-              px: open ? 2 : 1.5,
-
-              "&:hover": {
-                backgroundColor: "#4a1f1f",
-                color: "#ffdddd",
-              },
-            }}
-          >
-            <ListItemIcon
-              sx={{
-                color: "#ffb4b4",
-
-                minWidth: open ? 40 : 0,
-
-                mr: open ? 1 : 0,
-
-                justifyContent: "center",
-              }}
-            >
-              <Logout />
-            </ListItemIcon>
-
-            {open && (
-              <ListItemText
-                primary="Logout"
-                sx={{
-                  "& .MuiListItemText-primary": {
-                    fontFamily: "Poppins",
-                  },
-                }}
-              />
-            )}
-          </ListItemButton>
-        </Tooltip>
+        <SidebarItem
+          icon={<Logout />}
+          text="Logout"
+          open={open}
+          onClick={handleLogout}
+          color={LOGOUT}
+          hover={{ backgroundColor: "#4a1f1f", color: "#ffdddd" }}
+        />
       </List>
     </Box>
   );

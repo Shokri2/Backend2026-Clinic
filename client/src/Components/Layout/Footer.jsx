@@ -1,5 +1,5 @@
 
-import { Box, Container, Typography, IconButton } from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
 
 export default function Footer() {
   return (

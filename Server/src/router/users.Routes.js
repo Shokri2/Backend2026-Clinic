@@ -11,6 +11,7 @@ import {
 
 import { protect } from "../middleware/protect.Middleware.js";
 import { adminOnly } from "../middleware/adminOnly.middleware.js";
+import { selfOrAdmin } from "../middleware/selfOrAdmin.middleware.js";
 
 const route = express.Router();
 
@@ -24,6 +25,6 @@ route.put("/update-user/:id", protect, adminOnly, updateUser);
 
 route.put("/update-user-role/:id", protect, adminOnly, updateUserRole);
 
-route.get("/user/:id", getUserById);
+route.get("/user/:id", protect, selfOrAdmin(), getUserById);
 
 export default route;

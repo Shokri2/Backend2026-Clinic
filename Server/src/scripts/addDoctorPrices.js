@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
-import Doctor from "./src/model/doctor.Model.js";
+import Doctor from "../model/doctor.Model.js";
 
 dotenv.config();
 

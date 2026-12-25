@@ -15,8 +15,6 @@ export default function AddMenuForm() {
   });
 
   const handleAddNew = () => {
-    console.log(menuData);
-
     addNewMenuItem(menuData);
     setMenuData({
       name: "",

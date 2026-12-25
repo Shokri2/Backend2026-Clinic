@@ -1,7 +1,6 @@
-import { SERVER_URL } from "../../../config";
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState, useContext } from "react";
-import axios from "axios";
+import { api } from "../../../api";
 import bookingBg from "../../../assets/bookingBg.png";
 
 import {
@@ -68,11 +67,7 @@ export default function Booking() {
         // =================================================
 
         if (serviceId) {
-          console.log("Loading service:", serviceId);
-
-          const response = await axios.get(
-            `${SERVER_URL}/api/services`,
-          );
+          const response = await api.get("/services");
 
           const selectedService = response.data.find(
             (item) => String(item._id) === String(serviceId),
@@ -87,8 +82,6 @@ export default function Booking() {
             return;
           }
 
-          console.log("Selected service:", selectedService);
-
           setService(selectedService);
           setDoctor(null);
 
@@ -101,13 +94,7 @@ export default function Booking() {
         // =================================================
 
         if (doctorId) {
-          console.log("Loading doctor:", doctorId);
-
-          const response = await axios.get(
-            `${SERVER_URL}/api/doctors/${doctorId}`,
-          );
-
-          console.log("Selected doctor:", response.data);
+          const response = await api.get(`/doctors/${doctorId}`);
 
           setDoctor(response.data);
           setService(null);
@@ -235,28 +222,11 @@ export default function Booking() {
         appointmentData.doctor = doctor._id;
       }
 
-      console.log("=================================");
-      console.log("TOKEN EXISTS:", !!token);
-      console.log("USER ID:", userId);
-      console.log("SENDING APPOINTMENT:");
-      console.log(appointmentData);
-      console.log("=================================");
-
       // ===================================================
       // SEND TO BACKEND
       // ===================================================
 
-      const response = await axios.post(
-        `${SERVER_URL}/api/appointments`,
-        appointmentData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      console.log("Appointment created:", response.data);
+      await api.post("/appointments", appointmentData);
 
       // ===================================================
       // SUCCESS
@@ -716,8 +686,7 @@ export default function Booking() {
                 },
               }}
             >
-              <option value="" disabled>
-              </option>
+              <option value="" disabled></option>
 
               <option value="08:00">8:00 AM - 8:30 AM</option>
               <option value="08:30">8:30 AM - 9:00 AM</option>

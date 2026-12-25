@@ -1,28 +1,32 @@
 {
+  "name": "clinic-server",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "node --test tests/*.test.js",
+    "create:admin": "node src/scripts/createAdmin.js",
+    "create:doctors": "node src/scripts/createDoctorAccounts.js"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "body-parser": "^2.3.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "encrypt": "^0.0.1",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.7.0",
-    "multer": "^2.2.0",
-    "pg": "^8.21.0"
+    "mongoose": "^9.7.0"
   },
-  "name": "server",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node index.js",
-      "dev": "nodemon index.js"
-
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module"
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
+  }
 }

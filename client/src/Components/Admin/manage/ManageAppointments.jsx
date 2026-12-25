@@ -1,4 +1,3 @@
-import { SERVER_URL } from "../../../config";
 import {
   Box,
   Paper,
@@ -35,12 +34,10 @@ import {
 } from "@mui/icons-material";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../../../api";
 import toast from "react-hot-toast";
 
 export default function ManageAppointments() {
-  const API_URL = SERVER_URL;
-
   // =====================================================
   // STATE
   // =====================================================
@@ -78,13 +75,7 @@ export default function ManageAppointments() {
         return;
       }
 
-      const res = await axios.get(`${API_URL}/api/appointments`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      console.log("APPOINTMENTS RESPONSE:", res.data);
+      const res = await api.get("/appointments");
 
       setAppointments(
         Array.isArray(res.data.appointments) ? res.data.appointments : [],
@@ -249,14 +240,9 @@ export default function ManageAppointments() {
         status: editData.status,
       };
 
-      await axios.put(
-        `${API_URL}/api/appointments/${selectedAppointment._id}`,
-        updateData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+      await api.put(
+        `/appointments/${selectedAppointment._id}`,
+        updateData
       );
 
       toast.success("Appointment updated successfully");
@@ -294,11 +280,7 @@ export default function ManageAppointments() {
         return;
       }
 
-      await axios.delete(`${API_URL}/api/appointments/${appointment._id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await api.delete(`/appointments/${appointment._id}`);
 
       toast.success("Appointment deleted successfully");
 
@@ -309,41 +291,6 @@ export default function ManageAppointments() {
       toast.error(
         error.response?.data?.message || "Failed to delete appointment",
       );
-    }
-  };
-
-  // =====================================================
-  // QUICK STATUS UPDATE
-  // =====================================================
-
-  const handleStatusChange = async (appointment, status) => {
-    try {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        toast.error("You are not logged in");
-        return;
-      }
-
-      await axios.put(
-        `${API_URL}/api/appointments/${appointment._id}/status`,
-        {
-          status,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      toast.success("Appointment status updated");
-
-      await getAppointments();
-    } catch (error) {
-      console.error("STATUS UPDATE ERROR:", error);
-
-      toast.error(error.response?.data?.message || "Failed to update status");
     }
   };
 

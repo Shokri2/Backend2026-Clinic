@@ -16,7 +16,7 @@ import {
 import { Add, Edit, Delete, MedicalServices } from "@mui/icons-material";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../../../../api";
 import toast from "react-hot-toast";
 
 export default function ManageServices() {
@@ -37,8 +37,6 @@ export default function ManageServices() {
   // BACKEND URL
   // =====================================================
 
-  const API_URL = SERVER_URL;
-
   // =====================================================
   // GET SERVICES
   // =====================================================
@@ -47,7 +45,7 @@ export default function ManageServices() {
     try {
       setLoading(true);
 
-      const res = await axios.get(`${API_URL}/api/services`);
+      const res = await api.get("/services");
 
       setServices(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
@@ -201,7 +199,7 @@ const getImageUrl = (image) => {
       // =================================================
 
       if (editingService) {
-        await axios.put(`${API_URL}/api/services/${editingService._id}`, data);
+        await api.put(`/services/${editingService._id}`, data);
 
         toast.success("Service updated successfully");
       }
@@ -210,7 +208,7 @@ const getImageUrl = (image) => {
       // CREATE
       // =================================================
       else {
-        await axios.post(`${API_URL}/api/services`, data);
+        await api.post("/services", data);
 
         toast.success("Service added successfully");
       }
@@ -237,7 +235,7 @@ const getImageUrl = (image) => {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`${API_URL}/api/services/${id}`);
+      await api.delete(`/services/${id}`);
 
       toast.success("Service deleted successfully");
 

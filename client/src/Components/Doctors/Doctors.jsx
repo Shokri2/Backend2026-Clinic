@@ -1,6 +1,5 @@
-import { SERVER_URL } from "../../config";
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { api } from "../../api";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -33,8 +32,8 @@ export default function Doctors() {
 
   const fetchDoctors = async () => {
     try {
-      const response = await axios.get(
-        `${SERVER_URL}/api/doctors?search=${search}&department=${department}`,
+      const response = await api.get(
+        `/doctors?search=${search}&department=${department}`,
       );
 
       setDoctors(response.data);

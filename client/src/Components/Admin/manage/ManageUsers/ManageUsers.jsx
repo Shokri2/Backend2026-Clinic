@@ -1,4 +1,3 @@
-import { SERVER_URL } from "../../../../config";
 
 import {
   Box,
@@ -35,12 +34,10 @@ import {
 } from "@mui/icons-material";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../../../../api";
 import toast from "react-hot-toast";
 
 export default function ManageUsers() {
-  const API_URL = SERVER_URL;
-
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -72,11 +69,7 @@ export default function ManageUsers() {
         return;
       }
 
-      const res = await axios.get(`${API_URL}/api/all-users`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await api.get("/all-users");
 
       setUsers(Array.isArray(res.data.users) ? res.data.users : []);
     } catch (error) {
@@ -180,8 +173,8 @@ export default function ManageUsers() {
       return;
     }
 
-    if (formData.password && formData.password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+    if (formData.password && formData.password.length < 8) {
+      toast.error("Password must be at least 8 characters");
       return;
     }
 
@@ -195,31 +188,21 @@ export default function ManageUsers() {
         return;
       }
 
-      await axios.put(
-        `${API_URL}/api/update-user/${selectedUser._id}`,
+      await api.put(
+        `/update-user/${selectedUser._id}`,
         {
           name: formData.name,
           email: formData.email,
           password: formData.password,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+        }
       );
 
       if (formData.role !== selectedUser.role) {
-        await axios.put(
-          `${API_URL}/api/update-user-role/${selectedUser._id}`,
+        await api.put(
+          `/update-user-role/${selectedUser._id}`,
           {
             role: formData.role,
-          },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          },
+          }
         );
       }
 
@@ -254,11 +237,7 @@ export default function ManageUsers() {
         return;
       }
 
-      await axios.delete(`${API_URL}/api/delete-user/${user._id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await api.delete(`/delete-user/${user._id}`);
 
       toast.success("User deleted successfully");
 

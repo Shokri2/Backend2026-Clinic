@@ -1,6 +1,6 @@
 import { SERVER_URL } from "../../config";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../../api";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -26,7 +26,7 @@ export default function Services() {
   useEffect(() => {
     const getServices = async () => {
       try {
-        const res = await axios.get(`${SERVER_URL}/api/services`);
+        const res = await api.get("/services");
 
         setServices(res.data);
       } catch (error) {

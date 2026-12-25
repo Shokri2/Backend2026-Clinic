@@ -14,6 +14,8 @@ import {
   People,
   MedicalServices,
   Event,
+  Schedule,
+  Category,
   Logout,
   Menu,
   ChevronLeft,
@@ -161,6 +163,10 @@ export default function Sidebar() {
           "Manage Appointments",
           "/admin/manage-appointments",
         )}
+
+        {menuItem(<Schedule />, "Manage Shifts", "/admin/manage-shifts")}
+
+        {menuItem(<Category />, "Manage Categories", "/admin/manage-categories")}
       </List>
 
       {/* ================= LOGOUT ================= */}

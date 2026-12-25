@@ -1,4 +1,3 @@
-import { SERVER_URL } from "../../../../config";
 import {
   Box,
   Button,
@@ -15,8 +14,9 @@ import {
 
 import { Add, Edit, Delete } from "@mui/icons-material";
 
+import DoctorLoginDialog from "./DoctorLoginDialog";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "../../../../api";
 import toast from "react-hot-toast";
 
 export default function ManageDoctors() {
@@ -24,6 +24,7 @@ export default function ManageDoctors() {
   const [loading, setLoading] = useState(true);
 
   const [open, setOpen] = useState(false);
+  const [newLogin, setNewLogin] = useState(null);
   const [editingDoctor, setEditingDoctor] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -43,7 +44,7 @@ export default function ManageDoctors() {
     try {
       setLoading(true);
 
-      const res = await axios.get(`${SERVER_URL}/api/doctors`);
+      const res = await api.get("/doctors");
 
       setDoctors(res.data);
     } catch (error) {
@@ -165,18 +166,14 @@ export default function ManageDoctors() {
         about: formData.about.trim(),
       };
 
-      console.log("DOCTOR DATA:", dataToSend);
-
       // =========================
       // UPDATE
       // =========================
       if (editingDoctor) {
-        const response = await axios.put(
-          `${SERVER_URL}/api/doctors/${editingDoctor._id}`,
+        await api.put(
+          `/doctors/${editingDoctor._id}`,
           dataToSend,
         );
-
-        console.log("UPDATE DOCTOR RESPONSE:", response.data);
 
         toast.success("Doctor updated successfully");
       }
@@ -185,14 +182,14 @@ export default function ManageDoctors() {
       // CREATE
       // =========================
       else {
-        const response = await axios.post(
-          `${SERVER_URL}/api/doctors`,
+        const response = await api.post(
+          "/doctors",
           dataToSend,
         );
 
-        console.log("CREATE DOCTOR RESPONSE:", response.data);
-
         toast.success("Doctor added successfully");
+
+        setNewLogin(response.data.login);
       }
 
       // Close dialog
@@ -216,8 +213,6 @@ export default function ManageDoctors() {
     } catch (error) {
       console.error("DOCTOR SAVE ERROR:", error);
 
-      console.log("BACKEND RESPONSE:", error.response?.data);
-
       toast.error(error.response?.data?.message || "Operation failed");
     }
   };
@@ -233,7 +228,7 @@ export default function ManageDoctors() {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`${SERVER_URL}/api/doctors/${id}`);
+      await api.delete(`/doctors/${id}`);
 
       toast.success("Doctor deleted successfully");
 
@@ -357,7 +352,7 @@ export default function ManageDoctors() {
                   fontFamily: "Poppins",
                 }}
               >
-                Dr. {doctor.name}
+                {doctor.name}
               </Typography>
 
               {/* Department */}
@@ -594,6 +589,8 @@ export default function ManageDoctors() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <DoctorLoginDialog login={newLogin} onClose={() => setNewLogin(null)} />
     </Box>
   );
 }

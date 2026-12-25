@@ -1,4 +1,3 @@
-import { SERVER_URL } from "../../config";
 import {
   Box,
   Typography,
@@ -23,7 +22,8 @@ import {
 } from "@mui/icons-material";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { api } from "../../api";
 import toast from "react-hot-toast";
 
 export default function AdminDashboard() {
@@ -37,20 +37,8 @@ export default function AdminDashboard() {
 
   // ================= DIALOGS =================
 
-  const [doctorDialog, setDoctorDialog] = useState(false);
+  const navigate = useNavigate();
   const [serviceDialog, setServiceDialog] = useState(false);
-
-  // ================= DOCTOR FORM =================
-
-  const [doctorForm, setDoctorForm] = useState({
-    name: "",
-    department: "",
-    experience: "",
-    image: "",
-    about: "",
-  });
-
-  // ================= SERVICE FORM =================
 
   const [serviceForm, setServiceForm] = useState({
     title: "",
@@ -68,19 +56,13 @@ export default function AdminDashboard() {
       setLoading(true);
 
       // Doctors
-      const doctorsRes = await axios.get(`${SERVER_URL}/api/doctors`);
+      const doctorsRes = await api.get("/doctors");
 
       // Services
-      const servicesRes = await axios.get(`${SERVER_URL}/api/services`);
+      const servicesRes = await api.get("/services");
 
       // Users
-      const token = localStorage.getItem("token");
-
-      const usersRes = await axios.get(`${SERVER_URL}/api/all-users`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const usersRes = await api.get("/all-users");
 
       // ================= SET DATA =================
 
@@ -116,56 +98,6 @@ export default function AdminDashboard() {
     getDashboardData();
   }, []);
 
-  // =====================================================
-  // ADD DOCTOR
-  // =====================================================
-
-  const handleDoctorChange = (e) => {
-    setDoctorForm({
-      ...doctorForm,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const addDoctor = async () => {
-    try {
-      if (!doctorForm.name || !doctorForm.department) {
-        toast.error("Please enter doctor name and department");
-        return;
-      }
-
-      await axios.post(`${SERVER_URL}/api/doctors`, {
-        name: doctorForm.name,
-        department: doctorForm.department,
-        experience: Number(doctorForm.experience) || 0,
-        image: doctorForm.image,
-        about: doctorForm.about,
-      });
-
-      toast.success("Doctor added successfully");
-
-      setDoctorForm({
-        name: "",
-        department: "",
-        experience: "",
-        image: "",
-        about: "",
-      });
-
-      setDoctorDialog(false);
-
-      getDashboardData();
-    } catch (error) {
-      console.error(error);
-
-      toast.error(error.response?.data?.message || "Failed to add doctor");
-    }
-  };
-
-  // =====================================================
-  // ADD SERVICE
-  // =====================================================
-
   const handleServiceChange = (e) => {
     setServiceForm({
       ...serviceForm,
@@ -181,7 +113,7 @@ export default function AdminDashboard() {
         return;
       }
 
-      await axios.post(`${SERVER_URL}/api/services`, {
+      await api.post("/services", {
         title: serviceForm.title,
         description: serviceForm.description,
         image: serviceForm.image,
@@ -484,7 +416,7 @@ export default function AdminDashboard() {
             <Button
               variant="contained"
               startIcon={<Add />}
-              onClick={() => setDoctorDialog(true)}
+              onClick={() => navigate("/admin/manage-doctors")}
               sx={{
                 backgroundColor: "#16704f",
                 borderRadius: 3,
@@ -650,108 +582,6 @@ export default function AdminDashboard() {
           </Box>
         </Paper>
       </Box>
-
-      {/* =====================================================
-          ADD DOCTOR DIALOG
-      ===================================================== */}
-
-      <Dialog
-        open={doctorDialog}
-        onClose={() => setDoctorDialog(false)}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle
-          sx={{
-            fontFamily: "Poppins",
-            fontWeight: "bold",
-          }}
-        >
-          Add Doctor
-          <IconButton
-            onClick={() => setDoctorDialog(false)}
-            sx={{
-              position: "absolute",
-              right: 8,
-              top: 8,
-            }}
-          >
-            <Close />
-          </IconButton>
-        </DialogTitle>
-
-        <DialogContent>
-          <TextField
-            fullWidth
-            label="Doctor Name"
-            name="name"
-            value={doctorForm.name}
-            onChange={handleDoctorChange}
-            margin="normal"
-          />
-
-          <TextField
-            fullWidth
-            label="Department"
-            name="department"
-            value={doctorForm.department}
-            onChange={handleDoctorChange}
-            margin="normal"
-          />
-
-          <TextField
-            fullWidth
-            label="Experience"
-            name="experience"
-            type="number"
-            value={doctorForm.experience}
-            onChange={handleDoctorChange}
-            margin="normal"
-          />
-
-          <TextField
-            fullWidth
-            label="Image URL"
-            name="image"
-            value={doctorForm.image}
-            onChange={handleDoctorChange}
-            margin="normal"
-          />
-
-          <TextField
-            fullWidth
-            label="About Doctor"
-            name="about"
-            value={doctorForm.about}
-            onChange={handleDoctorChange}
-            margin="normal"
-            multiline
-            rows={3}
-          />
-        </DialogContent>
-
-        <DialogActions sx={{ p: 3 }}>
-          <Button
-            onClick={() => setDoctorDialog(false)}
-            sx={{
-              textTransform: "none",
-            }}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={addDoctor}
-            sx={{
-              backgroundColor: "#16704f",
-              textTransform: "none",
-            }}
-          >
-            Add Doctor
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {/* =====================================================
           ADD SERVICE DIALOG

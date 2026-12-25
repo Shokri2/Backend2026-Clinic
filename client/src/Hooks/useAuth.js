@@ -59,17 +59,12 @@ export const useAuth = () => {
         password: formData.password,
       });
 
-      console.log("LOGIN RESPONSE:", res.data);
-
       const { user, token } = res.data;
 
       if (!user || !token) {
         toast.error("Invalid login response from server");
         return;
       }
-
-      console.log("USER ROLE:", user.role);
-      console.log("USER:", user);
 
       // =================================================
       // SAVE LOGIN DATA
@@ -94,8 +89,6 @@ export const useAuth = () => {
       // =================================================
 
       if (user.role === "doctor") {
-        console.log("REDIRECTING TO DOCTOR DASHBOARD");
-
         navigate("/doctor/dashboard", {
           replace: true,
         });
@@ -104,8 +97,6 @@ export const useAuth = () => {
       }
 
       if (user.role === "user") {
-        console.log("REDIRECTING TO USER DASHBOARD");
-
         navigate("/user/dashboard", {
           replace: true,
         });
@@ -114,19 +105,7 @@ export const useAuth = () => {
       }
 
       if (user.role === "admin") {
-        console.log("REDIRECTING TO ADMIN DASHBOARD");
-
         navigate("/admin/dashboard", {
-          replace: true,
-        });
-
-        return;
-      }
-
-      if (user.role === "employee") {
-        console.log("REDIRECTING TO EMPLOYEE DASHBOARD");
-
-        navigate("/employee/dashboard", {
           replace: true,
         });
 

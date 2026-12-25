@@ -1,78 +1,79 @@
 import Shift from "../model/shift.Model.js";
-//create
+import User from "../model/auth.Model.js";
+import { isTime, pick } from "../utils/validation.js";
+
+const populate = (query) => query.populate("employee", "name email role");
+
 export const createShift = async (req, res) => {
-  try {
-    const { employee, startTime, endTime, shiftNumber, isOverTime } = req.body;
-    console.log(req.body);
-    console.log(employee, startTime, endTime, shiftNumber, isOverTime);
-    const overTime = "on" ? true : false;
-    if (!employee || !startTime || !endTime || !shiftNumber) {
-      return res
-        .status(400)
-        .json({ message: "Please enter the shift details!" });
-    }
+  const { employee, startTime, endTime, shiftNumber, isOverTime } = req.body;
 
-    const shift = await Shift.create({
-      employee,
-      startTime,
-      endTime,
-      shiftNumber,
-      isOverTime: overTime,
-    });
+  if (!employee || !startTime || !endTime || !shiftNumber) {
+    return res.status(400).json({ message: "Please enter the shift details!" });
+  }
 
-    if (!shift) {
-      return res.status(400).json({ message: "could not assign new shift!" });
-    }
-    return res.status(201).json({ message: "shift created!" });
-  } catch (error) {
-    console.log(error);
+  if (!isTime(startTime) || !isTime(endTime)) {
+    return res.status(400).json({ message: "Times must be in HH:MM format" });
+  }
 
-    return res.status(500).json({ message: "internal server error in shift" });
+  if (!(await User.exists({ _id: employee, role: "doctor" }))) {
+    return res.status(404).json({ message: "Doctor not found" });
   }
-};
-//get all shifts
-export const getAllShfits = async (req, res) => {
-  try {
-    const shifts = await Shift.find().populate("employee", "name email role");
-    if (!shifts) {
-      return res.status(200).json({ message: "no shifts", shifts: [] });
-    }
-    return res.status(200).json({ message: "gets", shifts });
-  } catch (error) {
-    return res.status(500).json({ message: "internal server error in shift" });
-  }
-};
-//get all shifts for employee
-export const getAllShfitsForEmployee = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const shifts = await Shift.find({ employee: id }).populate(
-      "employee",
-      "name email role",
-    );
-    if (!shifts) {
-      return res.status(200).json({ message: "no shifts", shifts: [] });
-    }
-    return res.status(200).json({ message: "gets", shifts });
-  } catch (error) {
-    return res.status(500).json({ message: "internal server error in shift" });
-  }
+
+  const shift = await Shift.create({
+    employee,
+    startTime,
+    endTime,
+    shiftNumber,
+    isOverTime: isOverTime === true,
+  });
+
+  return res.status(201).json({ message: "shift created!", shift });
 };
 
-export const updateShiftStatus = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-    const shifts = await Shift.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true, runValidators: true },
-    );
-    if (!shifts) {
-      return res.status(200).json({ message: "no shifts", shifts: [] });
-    }
-    return res.status(200).json({ message: "gets", shifts });
-  } catch (error) {
-    return res.status(500).json({ message: "internal server error in shift" });
+export const getAllShifts = async (req, res) => {
+  const shifts = await populate(Shift.find()).sort({ createdAt: -1 });
+
+  return res.status(200).json({ message: "shifts found", shifts });
+};
+
+export const getEmployeeShifts = async (req, res) => {
+  const shifts = await populate(Shift.find({ employee: req.params.id })).sort({
+    createdAt: -1,
+  });
+
+  return res.status(200).json({ message: "shifts found", shifts });
+};
+
+// Doctors can update the status of their own shifts. Admins can edit everything.
+export const updateShift = async (req, res) => {
+  const shift = await Shift.findById(req.params.id);
+
+  if (!shift) {
+    return res.status(404).json({ message: "Shift not found" });
   }
+
+  const isAdmin = req.user.role === "admin";
+
+  if (!isAdmin && String(shift.employee) !== req.user.id) {
+    return res.status(403).json({ message: "not allowed" });
+  }
+
+  const allowed = isAdmin
+    ? ["startTime", "endTime", "shiftNumber", "isOverTime", "status"]
+    : ["status"];
+
+  shift.set(pick(req.body, allowed));
+  await shift.save();
+
+  return res.status(200).json({ message: "shift updated!", shift });
+};
+
+export const deleteShift = async (req, res) => {
+  const shift = await Shift.findByIdAndDelete(req.params.id);
+
+  if (!shift) {
+    return res.status(404).json({ message: "Shift not found" });
+  }
+
+  return res.status(200).json({ message: "shift deleted!" });
 };

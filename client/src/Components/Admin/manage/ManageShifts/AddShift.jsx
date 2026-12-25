@@ -1,105 +1,113 @@
 import {
+  Button,
+  Checkbox,
+  FormControlLabel,
+  MenuItem,
   Paper,
   TextField,
-  Button,
-  Container,
-  InputLabel,
-  Select,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { useShift } from "../../../../Hooks/useShift";
-import { useEmployee } from "../../../../Hooks/useEmployee";
-export default function AddShift() {
-  //create => data,
-  const { addNewShift } = useShift();
-  const { fetchAllEmployess, emlployees } = useEmployee();
-  useEffect(() => {
-    fetchAllEmployess();
-  }, []);
-  const [shiftData, setShiftData] = useState({
-    // init value, init types.
-    employee: "",
-    startTime: "",
-    endTime: "",
-    shiftNumber: 0,
-    isOverTime: Boolean,
-  });
-  const handleAddNew = () => {
-    addNewShift(shiftData);
-    setShiftData({
-      employee: "",
-      startTime: "",
-      endTime: "",
-      shiftNumber: 0,
-      isOverTime: true,
-    });
-  };
-  return (
-    <>
-      <Container sx={{ my: 3 }}>
-        <Paper
-          elevation={4}
-          sx={{ my: 4, display: "flex", flexDirection: "column", gap: 3, p: 3 }}
-        >
-          <InputLabel>Employee name</InputLabel>
-          <Select
-            value={shiftData.employee}
-            onChange={(e) =>
-              setShiftData({ ...shiftData, employee: e.target.value })
-            }
-          >
-            {emlployees.map((user) => {
-              return (
-                <MenuItem key={user._id} value={user._id}>
-                  {user.name}
-                </MenuItem>
-              );
-            })}
-          </Select>
-          <TextField
-            label="STrt Time"
-            value={shiftData.startTime}
-            type="time"
-            onChange={(e) =>
-              setShiftData({ ...shiftData, startTime: e.target.value })
-            }
-          />
-          <TextField
-            label="End Time"
-            type="time"
-            value={shiftData.endTime}
-            onChange={(e) =>
-              setShiftData({ ...shiftData, endTime: e.target.value })
-            }
-          />
-          <TextField
-            label="Shift Number"
-            value={shiftData.shiftNumber}
-            type="number"
-            onChange={(e) =>
-              setShiftData({ ...shiftData, shiftNumber: e.target.value })
-            }
-          />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={shiftData.isOverTime}
-                onChange={(e) =>
-                  setShiftData({ ...shiftData, isOverTime: e.target.value })
-                }
-              />
-            }
-            label="Is Over Time"
-          />
+import toast from "react-hot-toast";
+import { api } from "../../../../api";
 
-          <Button onClick={handleAddNew} variant="contained">
-            Add
-          </Button>
-        </Paper>
-      </Container>
-    </>
+const emptyShift = {
+  employee: "",
+  startTime: "",
+  endTime: "",
+  shiftNumber: 1,
+  isOverTime: false,
+};
+
+export default function AddShift({ onAdd }) {
+  const [doctors, setDoctors] = useState([]);
+  const [shift, setShift] = useState(emptyShift);
+
+  useEffect(() => {
+    api
+      .get("/all-doctors")
+      .then((res) => setDoctors(res.data.users))
+      .catch(() => toast.error("Failed to load doctors"));
+  }, []);
+
+  const change = (field) => (e) => setShift({ ...shift, [field]: e.target.value });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (await onAdd({ ...shift, shiftNumber: Number(shift.shiftNumber) })) {
+      setShift(emptyShift);
+    }
+  };
+
+  return (
+    <Paper
+      component="form"
+      onSubmit={handleSubmit}
+      elevation={0}
+      sx={{
+        mb: 3,
+        p: 3,
+        borderRadius: 4,
+        border: "1px solid #e5e7eb",
+        display: "grid",
+        gap: 2,
+        gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" },
+      }}
+    >
+      <TextField
+        select
+        required
+        label="Doctor"
+        value={shift.employee}
+        onChange={change("employee")}
+      >
+        {doctors.map((doctor) => (
+          <MenuItem key={doctor._id} value={doctor._id}>
+            {doctor.name}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        required
+        type="number"
+        label="Shift number"
+        value={shift.shiftNumber}
+        onChange={change("shiftNumber")}
+        slotProps={{ htmlInput: { min: 1 } }}
+      />
+
+      <TextField
+        required
+        type="time"
+        label="Start time"
+        value={shift.startTime}
+        onChange={change("startTime")}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+
+      <TextField
+        required
+        type="time"
+        label="End time"
+        value={shift.endTime}
+        onChange={change("endTime")}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+
+      <FormControlLabel
+        label="Overtime"
+        control={
+          <Checkbox
+            checked={shift.isOverTime}
+            onChange={(e) => setShift({ ...shift, isOverTime: e.target.checked })}
+          />
+        }
+      />
+
+      <Button type="submit" variant="contained" sx={{ backgroundColor: "#16704f" }}>
+        Add shift
+      </Button>
+    </Paper>
   );
 }

@@ -10,7 +10,6 @@ import { useCategories } from "../../Hooks/useCategory";
 
 export default function Categories() {
   const { categories } = useCategories();
-  console.log(categories);
 
   return (
     <>

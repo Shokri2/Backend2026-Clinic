@@ -1,4 +1,3 @@
-import { SERVER_URL } from "../../config";
 import {
   Box,
   Typography,
@@ -12,8 +11,6 @@ import {
 
 import {
   Add,
-  ChevronLeft,
-  ChevronRight,
   NotificationsNone,
   Settings,
   AccessTime,
@@ -24,12 +21,12 @@ import {
   ArrowForward,
   MedicalServices,
   Logout,
-  Person,
 } from "@mui/icons-material";
 
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import AppointmentCalendar from "./AppointmentCalendar";
+import { api } from "../../api";
 
 import { UserContext } from "../../Context/UserContext";
 
@@ -97,12 +94,6 @@ export default function UserDashboard() {
         const userId = currentUser?._id || currentUser?.id;
         const token = getToken();
 
-        console.log("=================================");
-        console.log("DASHBOARD USER:", currentUser);
-        console.log("USER ID:", userId);
-        console.log("TOKEN EXISTS:", !!token);
-        console.log("=================================");
-
         if (!userId) {
           console.warn("User ID not found");
 
@@ -127,15 +118,10 @@ export default function UserDashboard() {
           },
         };
 
-        const res = await axios.get(
-          `${SERVER_URL}/api/appointments/user/${userId}`,
+        const res = await api.get(
+          `/appointments/user/${userId}`,
           config,
         );
-
-        console.log("=================================");
-        console.log("USER APPOINTMENTS RESPONSE:");
-        console.log(res.data);
-        console.log("=================================");
 
         if (Array.isArray(res.data)) {
           setAppointments(res.data);
@@ -829,7 +815,7 @@ export default function UserDashboard() {
                       opacity: 0.95,
                     }}
                   >
-                    👨‍⚕️ Dr. {getDoctorName(nextAppointment)}
+                    👨‍⚕️ {getDoctorName(nextAppointment)}
                   </Typography>
                 )}
 
@@ -931,124 +917,7 @@ export default function UserDashboard() {
               gap: 2,
             }}
           >
-            {/* CALENDAR */}
-
-            <Paper
-              elevation={0}
-              sx={{
-                borderRadius: 4,
-                p: 3,
-              }}
-            >
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  mb: 3,
-                }}
-              >
-                <Typography
-                  fontWeight="bold"
-                  sx={{
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  Appointment Calendar
-                </Typography>
-
-                <Box>
-                  <IconButton size="small">
-                    <ChevronLeft />
-                  </IconButton>
-
-                  <IconButton size="small">
-                    <ChevronRight />
-                  </IconButton>
-                </Box>
-              </Box>
-
-              <Typography
-                align="center"
-                fontWeight="bold"
-                sx={{
-                  mb: 2,
-                  fontFamily: "Poppins",
-                }}
-              >
-                August 2026
-              </Typography>
-
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(7, 1fr)",
-                  gap: 1,
-                  textAlign: "center",
-                }}
-              >
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
-                  (day) => (
-                    <Typography
-                      key={day}
-                      variant="caption"
-                      color="text.secondary"
-                      fontWeight="bold"
-                    >
-                      {day}
-                    </Typography>
-                  ),
-                )}
-
-                {Array.from({ length: 31 }, (_, i) => {
-                  const dayNumber = i + 1;
-
-                  const hasAppointment = appointments.some((appointment) => {
-                    if (!appointment.date) {
-                      return false;
-                    }
-
-                    const appointmentDate = new Date(appointment.date);
-
-                    return (
-                      appointmentDate.getDate() === dayNumber &&
-                      appointmentDate.getMonth() === 7 &&
-                      appointmentDate.getFullYear() === 2026
-                    );
-                  });
-
-                  return (
-                    <Box
-                      key={dayNumber}
-                      sx={{
-                        height: 32,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderRadius: "50%",
-
-                        backgroundColor: hasAppointment
-                          ? "#16704f"
-                          : "transparent",
-
-                        color: hasAppointment ? "white" : "inherit",
-
-                        fontSize: 13,
-                        cursor: "pointer",
-
-                        "&:hover": {
-                          backgroundColor: hasAppointment
-                            ? "#10583e"
-                            : "#e5f4ed",
-                        },
-                      }}
-                    >
-                      {dayNumber}
-                    </Box>
-                  );
-                })}
-              </Box>
-            </Paper>
+            <AppointmentCalendar appointments={appointments} />
 
             {/* PROFILE */}
 
@@ -1109,27 +978,6 @@ export default function UserDashboard() {
                   </Typography>
                 </Box>
               </Box>
-
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<Person />}
-                sx={{
-                  mt: 3,
-                  borderRadius: 3,
-                  textTransform: "none",
-                  color: "#16704f",
-                  borderColor: "#16704f",
-                  fontFamily: "Poppins",
-
-                  "&:hover": {
-                    borderColor: "#10583e",
-                    backgroundColor: "#e5f4ed",
-                  },
-                }}
-              >
-                Edit Profile
-              </Button>
             </Paper>
           </Box>
 

@@ -8,7 +8,6 @@ export const useMenu = () => {
       const res = await api.get("/all-menu");
       setMenu(res.data.menu);
     } catch (error) {
-      console.log(error);
       toast.error(error.response.data.message);
     }
   };
@@ -35,7 +34,6 @@ export const useMenu = () => {
       //refresh in front
       toast.success(res.data.message);
       await fetchAllMenu();
-      console.log(menu);
     } catch (error) {
       toast.error(error.response.data.message);
     }
@@ -43,8 +41,6 @@ export const useMenu = () => {
 
   const editMenuItem = async (menuData, id) => {
     try {
-      console.log(menuData);
-
       const res = await api.put(`/update-menu/${id}`, menuData);
       toast.success(res.data.message);
       await fetchAllMenu();

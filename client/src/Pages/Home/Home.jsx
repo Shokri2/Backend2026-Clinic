@@ -1,7 +1,6 @@
 
 import { Container, Typography, Stack, Box, Button } from "@mui/material";
-import { useContext } from "react";
-import { UserContext } from "../../Context/UserContext";
+
 import { useNavigate } from "react-router-dom";
 
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -46,7 +45,6 @@ const slides = [
 ];
 
 export default function Home() {
-  const { currentUser } = useContext(UserContext);
 
   const navigate = useNavigate();
 

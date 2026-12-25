@@ -8,7 +8,6 @@ import {
 } from "@mui/material";
 
 import { useAuth } from "../../Hooks/useAuth";
-import Footer from "../../Components/Layout/Footer";
 
 import loginn from "../../assets/login.png";
 import login1 from "../../assets/login1.png";
@@ -24,8 +23,6 @@ export default function Login() {
   });
 
   const handleLogin = () => {
-    console.log(formData);
-
     login(formData);
 
     setFormData({

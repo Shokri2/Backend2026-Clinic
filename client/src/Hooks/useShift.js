@@ -1,65 +1,49 @@
-import { useState } from "react";
-import { api } from "../api";
+import { useCallback, useState } from "react";
 import toast from "react-hot-toast";
+import { api } from "../api";
+
+const showError = (error) =>
+  toast.error(error.response?.data?.message || "Something went wrong");
+
 export const useShift = () => {
   const [shifts, setShifts] = useState([]);
-  const [employeeShifts, setEmplyeeShifts] = useState([]);
-  const fetchAllShifts = async () => {
+
+  const fetchAllShifts = useCallback(async () => {
     try {
       const res = await api.get("/all-shifts");
-      // reget from db
       setShifts(res.data.shifts);
     } catch (error) {
-      console.log(error);
-      toast.error(error.response.data.message);
+      showError(error);
     }
-  };
-  const addNewShift = async (shiftData) => {
-    try {
-      console.log(shiftData);
+  }, []);
 
-      // validation
-      if (!shiftData.employee || !shiftData.startTime || !shiftData.endTime) {
-        toast.error("Please add the details");
-        return;
-      }
-      const res = await api.post("/create-shift", shiftData);
-      //refresh in front
-
-      toast.success(res.data.message);
-      await fetchAllShifts();
-    } catch (error) {
-      console.log(error);
-
-      toast.error(error.response.data.message);
-    }
-  };
-  const fetchEmployeeShifts = async (id) => {
+  const fetchEmployeeShifts = useCallback(async (id) => {
     try {
       const res = await api.get(`/employee-shift/${id}`);
-      setEmplyeeShifts(res.data.shifts);
+      setShifts(res.data.shifts);
     } catch (error) {
-      console.log(error);
-
-      toast.error(error.response.data.message);
+      showError(error);
     }
-  };
-  const updateEmployeeStatus = async (id, status) => {
+  }, []);
+
+  // Returns true when the change was saved
+  const run = async (request) => {
     try {
-      const res = await api.put(`/update-shift/${id}`, { status });
-      toast.success("updated done");
+      const res = await request();
+      toast.success(res.data.message);
+      return true;
     } catch (error) {
-      console.log(error);
-
-      toast.error(error.response.data.message);
+      showError(error);
+      return false;
     }
   };
+
   return {
-    fetchAllShifts,
     shifts,
-    addNewShift,
+    fetchAllShifts,
     fetchEmployeeShifts,
-    employeeShifts,
-    updateEmployeeStatus,
+    addShift: (data) => run(() => api.post("/create-shift", data)),
+    updateShift: (id, data) => run(() => api.put(`/update-shift/${id}`, data)),
+    deleteShift: (id) => run(() => api.delete(`/delete-shift/${id}`)),
   };
 };

@@ -16,8 +16,8 @@ export default function ProtectedRoute({ allowedRoles }) {
       return <Navigate to="/admin/dashboard" replace />;
     }
 
-    if (currentUser.role === "employee") {
-      return <Navigate to="/employee/dashboard" replace />;
+    if (currentUser.role === "doctor") {
+      return <Navigate to="/doctor/dashboard" replace />;
     }
 
     return <Navigate to="/user/dashboard" replace />;

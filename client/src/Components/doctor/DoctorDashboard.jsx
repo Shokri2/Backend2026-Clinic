@@ -1,4 +1,3 @@
-import { SERVER_URL } from "../../config";
 import {
   Box,
   Paper,
@@ -22,9 +21,13 @@ import {
 } from "@mui/icons-material";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../Hooks/useAuth";
+import { api } from "../../api";
 
 const DoctorDashboard = () => {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,16 +49,9 @@ const DoctorDashboard = () => {
         return;
       }
 
-      const response = await axios.get(
-        `${SERVER_URL}/api/doctors/appointments`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+      const response = await api.get(
+        "/doctors/appointments"
       );
-
-      console.log("DOCTOR APPOINTMENTS:", response.data);
 
       setAppointments(response.data.appointments || []);
     } catch (error) {
@@ -85,17 +81,10 @@ const DoctorDashboard = () => {
         return;
       }
 
-      const response = await axios.put(
-        `${SERVER_URL}/api/doctors/appointments/${appointmentId}/complete`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+      await api.put(
+        `/doctors/appointments/${appointmentId}/complete`,
+        {}
       );
-
-      console.log("COMPLETE APPOINTMENT:", response.data);
 
       // Update appointment immediately
       setAppointments((prevAppointments) =>
@@ -377,6 +366,15 @@ const DoctorDashboard = () => {
         >
           Manage your appointments and patient information
         </Typography>
+
+        <Box sx={{ mt: 2, display: "flex", gap: 1 }}>
+          <Button variant="outlined" onClick={() => navigate("/doctor/shifts")}>
+            My shifts
+          </Button>
+          <Button color="error" onClick={logout}>
+            Logout
+          </Button>
+        </Box>
       </Box>
 
       {/* ================================================= */}
@@ -422,7 +420,7 @@ const DoctorDashboard = () => {
               fontFamily: "Poppins",
             }}
           >
-            Welcome, Dr. {currentUser?.name || "Doctor"}
+            Welcome, {currentUser?.name || "Doctor"}
           </Typography>
 
           <Typography

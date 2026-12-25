@@ -1,214 +1,73 @@
-import {
-  Box,
-  Typography,
-  Paper,
-  Avatar,
-  Button,
-  TextField,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  IconButton,
-  CircularProgress,
-} from "@mui/material";
-
-import {
-  People,
-  MedicalServices,
-  EventAvailable,
-  Add,
-  Close,
-} from "@mui/icons-material";
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Avatar, Box, Paper, Typography } from "@mui/material";
+import { EventAvailable, MedicalServices, People } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
-import { api } from "../../api";
-import toast from "react-hot-toast";
+import { useAdminDoctors } from "../../Hooks/useAdminDoctors";
+import { useAdminServices } from "../../Hooks/useAdminServices";
+import { useAdminUsers } from "../../Hooks/useAdminUsers";
+import { colors, poppins } from "../../styles";
+import Loading from "../Shared/Loading";
+import PageHeader from "../Shared/PageHeader";
+import DashboardList, { DashboardItem } from "./dashboard/DashboardList";
+import ServiceDialog from "./manage/ManageServices/ServiceDialog";
 
-export default function AdminDashboard() {
-  // ================= DATA =================
+function CountCard({ title, value, icon }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        p: 3,
+        borderRadius: 4,
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+      }}
+    >
+      <Box>
+        <Typography color="text.secondary" sx={poppins}>
+          {title}
+        </Typography>
 
-  const [users, setUsers] = useState([]);
-  const [doctors, setDoctors] = useState([]);
-  const [services, setServices] = useState([]);
+        <Typography variant="h3" sx={{ mt: 1, color: colors.main, ...poppins }}>
+          {value}
+        </Typography>
+      </Box>
 
-  const [loading, setLoading] = useState(true);
-
-  // ================= DIALOGS =================
-
-  const navigate = useNavigate();
-  const [serviceDialog, setServiceDialog] = useState(false);
-
-  const [serviceForm, setServiceForm] = useState({
-    title: "",
-    description: "",
-    image: "",
-    price: "",
-  });
-
-  // =====================================================
-  // GET DATA
-  // =====================================================
-
-  const getDashboardData = async () => {
-    try {
-      setLoading(true);
-
-      // Doctors
-      const doctorsRes = await api.get("/doctors");
-
-      // Services
-      const servicesRes = await api.get("/services");
-
-      // Users
-      const usersRes = await api.get("/all-users");
-
-      // ================= SET DATA =================
-
-      setDoctors(
-        Array.isArray(doctorsRes.data)
-          ? doctorsRes.data
-          : doctorsRes.data.doctors || [],
-      );
-
-      setServices(
-        Array.isArray(servicesRes.data)
-          ? servicesRes.data
-          : servicesRes.data.services || [],
-      );
-
-      setUsers(
-        Array.isArray(usersRes.data)
-          ? usersRes.data
-          : usersRes.data.users || [],
-      );
-    } catch (error) {
-      console.error("Dashboard error:", error);
-
-      toast.error(
-        error.response?.data?.message || "Failed to load dashboard data",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    getDashboardData();
-  }, []);
-
-  const handleServiceChange = (e) => {
-    setServiceForm({
-      ...serviceForm,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const addService = async () => {
-    try {
-      if (!serviceForm.title || !serviceForm.description) {
-        toast.error("Please enter service title and description");
-
-        return;
-      }
-
-      await api.post("/services", {
-        title: serviceForm.title,
-        description: serviceForm.description,
-        image: serviceForm.image,
-        price: Number(serviceForm.price) || 0,
-      });
-
-      toast.success("Service added successfully");
-
-      setServiceForm({
-        title: "",
-        description: "",
-        image: "",
-        price: "",
-      });
-
-      setServiceDialog(false);
-
-      getDashboardData();
-    } catch (error) {
-      console.error(error);
-
-      toast.error(error.response?.data?.message || "Failed to add service");
-    }
-  };
-
-  // =====================================================
-  // LOADING
-  // =====================================================
-
-  if (loading) {
-    return (
-      <Box
+      <Avatar
         sx={{
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
+          width: 60,
+          height: 60,
+          backgroundColor: colors.soft,
+          color: colors.main,
         }}
       >
-        <CircularProgress
-          sx={{
-            color: "#16704f",
-          }}
-        />
-      </Box>
-    );
-  }
+        {icon}
+      </Avatar>
+    </Paper>
+  );
+}
 
-  // =====================================================
-  // DASHBOARD
-  // =====================================================
+export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const { users, loading: loadingUsers } = useAdminUsers();
+  const { doctors, loading: loadingDoctors } = useAdminDoctors();
+  const { services, loading: loadingServices, save } = useAdminServices();
+  const [addingService, setAddingService] = useState(false);
+
+  if (loadingUsers || loadingDoctors || loadingServices) {
+    return <Loading py="45vh" color={colors.main} />;
+  }
 
   return (
     <Box
-      sx={{
-        minHeight: "100vh",
-        backgroundColor: "#eef2f7",
-        p: {
-          xs: 2,
-          md: 4,
-        },
-      }}
+      sx={{ minHeight: "100vh", backgroundColor: "#eef2f7", p: { xs: 2, md: 4 } }}
     >
-      <Box
-        sx={{
-          maxWidth: 1400,
-          mx: "auto",
-        }}
-      >
-        {/* ================= HEADER ================= */}
-
-        <Box sx={{ mb: 4 }}>
-          <Typography
-            variant="h4"
-            fontWeight="bold"
-            sx={{
-              color: "#16704f",
-              fontFamily: "Poppins",
-            }}
-          >
-            Admin Dashboard
-          </Typography>
-
-          <Typography
-            color="text.secondary"
-            sx={{
-              mt: 0.5,
-              fontFamily: "Poppins",
-            }}
-          >
-            Manage your clinic from one place 👋
-          </Typography>
-        </Box>
-
-        {/* ================= STATISTICS ================= */}
+      <Box sx={{ maxWidth: 1400, mx: "auto" }}>
+        <PageHeader
+          title="Admin Dashboard"
+          subtitle="Manage your clinic from one place 👋"
+          color={colors.main}
+        />
 
         <Box
           sx={{
@@ -222,459 +81,67 @@ export default function AdminDashboard() {
             mb: 4,
           }}
         >
-          {/* USERS */}
-
-          <Paper
-            elevation={0}
-            sx={{
-              p: 3,
-              borderRadius: 4,
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Box>
-                <Typography
-                  color="text.secondary"
-                  sx={{
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  Registered Users
-                </Typography>
-
-                <Typography
-                  variant="h3"
-                  fontWeight="bold"
-                  sx={{
-                    mt: 1,
-                    color: "#16704f",
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  {users.length}
-                </Typography>
-              </Box>
-
-              <Avatar
-                sx={{
-                  width: 60,
-                  height: 60,
-                  backgroundColor: "#e5f4ed",
-                  color: "#16704f",
-                }}
-              >
-                <People />
-              </Avatar>
-            </Box>
-          </Paper>
-
-          {/* DOCTORS */}
-
-          <Paper
-            elevation={0}
-            sx={{
-              p: 3,
-              borderRadius: 4,
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Box>
-                <Typography
-                  color="text.secondary"
-                  sx={{
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  Total Doctors
-                </Typography>
-
-                <Typography
-                  variant="h3"
-                  fontWeight="bold"
-                  sx={{
-                    mt: 1,
-                    color: "#16704f",
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  {doctors.length}
-                </Typography>
-              </Box>
-
-              <Avatar
-                sx={{
-                  width: 60,
-                  height: 60,
-                  backgroundColor: "#e5f4ed",
-                  color: "#16704f",
-                }}
-              >
-                <MedicalServices />
-              </Avatar>
-            </Box>
-          </Paper>
-
-          {/* SERVICES */}
-
-          <Paper
-            elevation={0}
-            sx={{
-              p: 3,
-              borderRadius: 4,
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <Box>
-                <Typography
-                  color="text.secondary"
-                  sx={{
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  Total Services
-                </Typography>
-
-                <Typography
-                  variant="h3"
-                  fontWeight="bold"
-                  sx={{
-                    mt: 1,
-                    color: "#16704f",
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  {services.length}
-                </Typography>
-              </Box>
-
-              <Avatar
-                sx={{
-                  width: 60,
-                  height: 60,
-                  backgroundColor: "#e5f4ed",
-                  color: "#16704f",
-                }}
-              >
-                <EventAvailable />
-              </Avatar>
-            </Box>
-          </Paper>
+          <CountCard title="Registered Users" value={users.length} icon={<People />} />
+          <CountCard
+            title="Total Doctors"
+            value={doctors.length}
+            icon={<MedicalServices />}
+          />
+          <CountCard
+            title="Total Services"
+            value={services.length}
+            icon={<EventAvailable />}
+          />
         </Box>
 
-        {/* ================= DOCTORS ================= */}
-
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 4,
-            p: 3,
-            mb: 3,
-          }}
+        <DashboardList
+          title="Doctors"
+          subtitle="Manage clinic doctors"
+          action="Add Doctor"
+          onAction={() => navigate("/admin/manage-doctors")}
         >
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mb: 3,
-            }}
-          >
-            <Box>
-              <Typography
-                variant="h6"
-                fontWeight="bold"
-                sx={{
-                  fontFamily: "Poppins",
-                }}
-              >
-                Doctors
-              </Typography>
-
-              <Typography variant="body2" color="text.secondary">
-                Manage clinic doctors
-              </Typography>
-            </Box>
-
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => navigate("/admin/manage-doctors")}
-              sx={{
-                backgroundColor: "#16704f",
-                borderRadius: 3,
-                textTransform: "none",
-                fontFamily: "Poppins",
-
-                "&:hover": {
-                  backgroundColor: "#10583e",
-                },
-              }}
+          {doctors.map((doctor) => (
+            <DashboardItem
+              key={doctor._id}
+              title={doctor.name}
+              text={doctor.department}
             >
-              Add Doctor
-            </Button>
-          </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {doctor.experience} years experience
+              </Typography>
+            </DashboardItem>
+          ))}
+        </DashboardList>
 
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                md: "repeat(2, 1fr)",
-                lg: "repeat(3, 1fr)",
-              },
-              gap: 2,
-            }}
-          >
-            {doctors.map((doctor) => (
-              <Box
-                key={doctor._id}
-                sx={{
-                  p: 2,
-                  borderRadius: 3,
-                  backgroundColor: "#f8f9fb",
-                }}
-              >
-                <Typography
-                  fontWeight="bold"
-                  sx={{
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  {doctor.name}
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary">
-                  {doctor.department}
-                </Typography>
-
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mt: 0.5 }}
-                >
-                  {doctor.experience} years experience
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-        </Paper>
-
-        {/* ================= SERVICES ================= */}
-
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: 4,
-            p: 3,
-          }}
+        <DashboardList
+          title="Services"
+          subtitle="Manage clinic services"
+          action="Add Service"
+          onAction={() => setAddingService(true)}
+          mb={0}
         >
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mb: 3,
-            }}
-          >
-            <Box>
-              <Typography
-                variant="h6"
-                fontWeight="bold"
-                sx={{
-                  fontFamily: "Poppins",
-                }}
-              >
-                Services
-              </Typography>
-
-              <Typography variant="body2" color="text.secondary">
-                Manage clinic services
-              </Typography>
-            </Box>
-
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => setServiceDialog(true)}
-              sx={{
-                backgroundColor: "#16704f",
-                borderRadius: 3,
-                textTransform: "none",
-                fontFamily: "Poppins",
-
-                "&:hover": {
-                  backgroundColor: "#10583e",
-                },
-              }}
+          {services.map((service) => (
+            <DashboardItem
+              key={service._id}
+              title={service.title}
+              text={service.description}
+              textGap={0.5}
             >
-              Add Service
-            </Button>
-          </Box>
-
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                md: "repeat(2, 1fr)",
-                lg: "repeat(3, 1fr)",
-              },
-              gap: 2,
-            }}
-          >
-            {services.map((service) => (
-              <Box
-                key={service._id}
-                sx={{
-                  p: 2,
-                  borderRadius: 3,
-                  backgroundColor: "#f8f9fb",
-                }}
-              >
-                <Typography
-                  fontWeight="bold"
-                  sx={{
-                    fontFamily: "Poppins",
-                  }}
-                >
-                  {service.title}
-                </Typography>
-
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{
-                    mt: 0.5,
-                  }}
-                >
-                  {service.description}
-                </Typography>
-
-                <Typography
-                  fontWeight="bold"
-                  sx={{
-                    mt: 1,
-                    color: "#16704f",
-                  }}
-                >
-                  ${service.price || 0}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-        </Paper>
+              <Typography sx={{ mt: 1, color: colors.main }}>
+                ${service.price || 0}
+              </Typography>
+            </DashboardItem>
+          ))}
+        </DashboardList>
       </Box>
 
-      {/* =====================================================
-          ADD SERVICE DIALOG
-      ===================================================== */}
-
-      <Dialog
-        open={serviceDialog}
-        onClose={() => setServiceDialog(false)}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle
-          sx={{
-            fontFamily: "Poppins",
-            fontWeight: "bold",
-          }}
-        >
-          Add Service
-          <IconButton
-            onClick={() => setServiceDialog(false)}
-            sx={{
-              position: "absolute",
-              right: 8,
-              top: 8,
-            }}
-          >
-            <Close />
-          </IconButton>
-        </DialogTitle>
-
-        <DialogContent>
-          <TextField
-            fullWidth
-            label="Service Title"
-            name="title"
-            value={serviceForm.title}
-            onChange={handleServiceChange}
-            margin="normal"
-          />
-
-          <TextField
-            fullWidth
-            label="Description"
-            name="description"
-            value={serviceForm.description}
-            onChange={handleServiceChange}
-            margin="normal"
-            multiline
-            rows={3}
-          />
-
-          <TextField
-            fullWidth
-            label="Image URL"
-            name="image"
-            value={serviceForm.image}
-            onChange={handleServiceChange}
-            margin="normal"
-          />
-
-          <TextField
-            fullWidth
-            label="Price"
-            name="price"
-            type="number"
-            value={serviceForm.price}
-            onChange={handleServiceChange}
-            margin="normal"
-          />
-        </DialogContent>
-
-        <DialogActions sx={{ p: 3 }}>
-          <Button
-            onClick={() => setServiceDialog(false)}
-            sx={{
-              textTransform: "none",
-            }}
-          >
-            Cancel
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={addService}
-            sx={{
-              backgroundColor: "#16704f",
-              textTransform: "none",
-            }}
-          >
-            Add Service
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {addingService && (
+        <ServiceDialog
+          service={{}}
+          onSave={save}
+          onClose={() => setAddingService(false)}
+        />
+      )}
     </Box>
   );
 }

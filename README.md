@@ -60,8 +60,12 @@ _Hosted on Render's free tier, so the backend sleeps when idle: the first load c
 ```
 Backend2026-Clinic/
 ├── client/                 # React frontend (Vite)
+│   ├── tests/              # Frontend tests
 │   └── src/
-│       ├── Components/     # Admin, Auth, Doctors, Service, User, Layout ...
+│       ├── Components/     # Admin, Auth, Doctors, Service, User, Shared ...
+│       ├── Hooks/          # Loading and saving data
+│       ├── utils/          # Filters, form checks, dates
+│       ├── styles.js       # Shared colors and styles
 │       ├── Pages/          # Landing page, Home
 │       ├── Context/        # User context
 │       └── api.js          # Axios instance

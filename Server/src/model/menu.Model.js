@@ -33,7 +33,7 @@ const menuSchema = mongoose.Schema(
     },
   },
   {
-    timestamp: true,
+    timestamps: true,
   },
 );
 const Menu = mongoose.model("Menu", menuSchema);

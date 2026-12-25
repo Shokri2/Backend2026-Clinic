@@ -1,348 +1,149 @@
 import Appointment from "../model/appointment.Model.js";
 import Doctor from "../model/doctor.Model.js";
+import Service from "../model/Service.Model.js";
+import { checkSchedule, isDate, isTime, pick } from "../utils/validation.js";
+
+const populate = (query) =>
+  query
+    .populate("user", "name email role")
+    .populate("service")
+    .populate("doctor");
+
+const isSlotTaken = ({ doctor, date, time }, exceptId) =>
+  Appointment.exists({
+    doctor,
+    date,
+    time,
+    status: { $in: ["Booked", "Pending"] },
+    ...(exceptId ? { _id: { $ne: exceptId } } : {}),
+  });
+
+const slotTakenMessage = "This time is already booked. Please choose another time.";
 
 export const createAppointment = async (req, res) => {
-  try {
-    const { user, service, doctor, date, time, status } = req.body;
+  const { service, doctor, date, time } = req.body;
 
-    if (!user) {
-      return res.status(400).json({
-        message: "User is required",
-      });
-    }
+  const scheduleError = checkSchedule({ date, time });
 
-    if (!date) {
-      return res.status(400).json({
-        message: "Date is required",
-      });
-    }
-
-    if (!time) {
-      return res.status(400).json({
-        message: "Time is required",
-      });
-    }
-
-    if (!service && !doctor) {
-      return res.status(400).json({
-        message: "Service or doctor is required",
-      });
-    }
-
-    const appointment = await Appointment.create({
-      user,
-      service: service || undefined,
-      doctor: doctor || undefined,
-      date,
-      time,
-      status: status || "Booked",
-    });
-
-    const populatedAppointment = await Appointment.findById(appointment._id)
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor");
-
-    return res.status(201).json({
-      message: "Appointment created successfully",
-      appointment: populatedAppointment,
-    });
-  } catch (error) {
-    console.error("CREATE APPOINTMENT ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
+  if (scheduleError) {
+    return res.status(400).json({ message: scheduleError });
   }
+
+  if (!service && !doctor) {
+    return res.status(400).json({ message: "Service or doctor is required" });
+  }
+
+  if (service && !(await Service.exists({ _id: service }))) {
+    return res.status(404).json({ message: "Service not found" });
+  }
+
+  if (doctor && !(await Doctor.exists({ _id: doctor }))) {
+    return res.status(404).json({ message: "Doctor not found" });
+  }
+
+  if (doctor && (await isSlotTaken({ doctor, date, time }))) {
+    return res.status(409).json({ message: slotTakenMessage });
+  }
+
+  // Patients always book for themselves. Only an admin can book for someone else.
+  const user =
+    req.user.role === "admin" && req.body.user ? req.body.user : req.user.id;
+
+  const appointment = await Appointment.create({
+    user,
+    service: service || undefined,
+    doctor: doctor || undefined,
+    date,
+    time,
+  });
+
+  return res.status(201).json({
+    message: "Appointment created successfully",
+    appointment: await populate(Appointment.findById(appointment._id)),
+  });
 };
 
 export const getAllAppointments = async (req, res) => {
-  try {
-    const appointments = await Appointment.find()
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor")
-      .sort({
-        date: 1,
-        time: 1,
-      });
+  const appointments = await populate(Appointment.find()).sort({ date: 1, time: 1 });
 
-    return res.status(200).json({
-      message: "Appointments found",
-      appointments,
-    });
-  } catch (error) {
-    console.error("GET ALL APPOINTMENTS ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
-  }
+  return res.status(200).json({ message: "Appointments found", appointments });
 };
 
 export const getUserAppointments = async (req, res) => {
-  try {
-    const { userId } = req.params;
+  const appointments = await populate(
+    Appointment.find({ user: req.params.userId }),
+  ).sort({ date: 1, time: 1 });
 
-    if (!userId) {
-      return res.status(400).json({
-        message: "User ID is required",
-      });
-    }
-
-    const appointments = await Appointment.find({
-      user: userId,
-    })
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor")
-      .sort({
-        date: 1,
-        time: 1,
-      });
-
-    return res.status(200).json({
-      message: "User appointments found",
-      appointments,
-    });
-  } catch (error) {
-    console.error("GET USER APPOINTMENTS ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
-  }
-};
-
-export const getDoctorAppointments = async (req, res) => {
-  try {
-    const { userId } = req.params;
-
-    if (!userId) {
-      return res.status(400).json({
-        message: "Doctor user ID is required",
-      });
-    }
-
-    const doctor = await Doctor.findOne({
-      user: userId,
-    });
-
-    if (!doctor) {
-      return res.status(404).json({
-        message: "Doctor profile not found",
-      });
-    }
-
-    const appointments = await Appointment.find({
-      doctor: doctor._id,
-    })
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor")
-      .sort({
-        date: 1,
-        time: 1,
-      });
-
-    return res.status(200).json({
-      message: "Doctor appointments found",
-      appointments,
-    });
-  } catch (error) {
-    console.error("GET DOCTOR APPOINTMENTS ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
-  }
+  return res.status(200).json({ message: "User appointments found", appointments });
 };
 
 export const getAppointmentById = async (req, res) => {
-  try {
-    const { id } = req.params;
+  const appointment = await populate(Appointment.findById(req.params.id));
 
-    if (!id) {
-      return res.status(400).json({
-        message: "Appointment ID is required",
-      });
-    }
+  const canView =
+    appointment &&
+    (req.user.role === "admin" ||
+      String(appointment.user?._id) === req.user.id ||
+      String(appointment.doctor?.user) === req.user.id);
 
-    const appointment = await Appointment.findById(id)
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor");
-
-    if (!appointment) {
-      return res.status(404).json({
-        message: "Appointment not found",
-      });
-    }
-
-    return res.status(200).json({
-      message: "Appointment found",
-      appointment,
-    });
-  } catch (error) {
-    console.error("GET APPOINTMENT ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
+  // 404 in both cases, so the response doesn't reveal that the appointment exists
+  if (!canView) {
+    return res.status(404).json({ message: "Appointment not found" });
   }
+
+  return res.status(200).json({ message: "Appointment found", appointment });
 };
 
 export const updateAppointment = async (req, res) => {
-  try {
-    const { id } = req.params;
+  const appointment = await Appointment.findById(req.params.id);
 
-    const { date, time, service, doctor, status } = req.body;
-
-    if (!id) {
-      return res.status(400).json({
-        message: "Appointment ID is required",
-      });
-    }
-
-    const updateData = {};
-
-    if (date !== undefined) {
-      updateData.date = date;
-    }
-
-    if (time !== undefined) {
-      updateData.time = time;
-    }
-
-    if (service !== undefined) {
-      updateData.service = service;
-    }
-
-    if (doctor !== undefined) {
-      updateData.doctor = doctor;
-    }
-
-    if (status !== undefined) {
-      updateData.status = status;
-    }
-
-    const appointment = await Appointment.findByIdAndUpdate(id, updateData, {
-      new: true,
-      runValidators: true,
-    })
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor");
-
-    if (!appointment) {
-      return res.status(404).json({
-        message: "Appointment not found",
-      });
-    }
-
-    return res.status(200).json({
-      message: "Appointment updated successfully",
-      appointment,
-    });
-  } catch (error) {
-    console.error("UPDATE APPOINTMENT ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
+  if (!appointment) {
+    return res.status(404).json({ message: "Appointment not found" });
   }
+
+  const changes = pick(req.body, ["date", "time", "service", "doctor", "status"]);
+
+  if (changes.date !== undefined && !isDate(changes.date)) {
+    return res.status(400).json({ message: "Date must be a valid YYYY-MM-DD date" });
+  }
+
+  if (changes.time !== undefined && !isTime(changes.time)) {
+    return res.status(400).json({ message: "Time must be in HH:MM format" });
+  }
+
+  appointment.set(changes);
+
+  const holdsSlot =
+    appointment.doctor && ["Booked", "Pending"].includes(appointment.status);
+
+  if (holdsSlot && (await isSlotTaken(appointment, appointment._id))) {
+    return res.status(409).json({ message: slotTakenMessage });
+  }
+
+  await appointment.save();
+
+  return res.status(200).json({
+    message: "Appointment updated successfully",
+    appointment: await populate(Appointment.findById(appointment._id)),
+  });
 };
 
-export const updateAppointmentStatus = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    if (!id) {
-      return res.status(400).json({
-        message: "Appointment ID is required",
-      });
-    }
-
-    if (!status) {
-      return res.status(400).json({
-        message: "Status is required",
-      });
-    }
-
-    const allowedStatuses = ["Booked", "Completed", "Cancelled", "Pending"];
-
-    if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({
-        message: "Invalid appointment status",
-      });
-    }
-
-    const appointment = await Appointment.findByIdAndUpdate(
-      id,
-      { status },
-      {
-        new: true,
-        runValidators: true,
-      },
-    )
-      .populate("user", "-hash_password")
-      .populate("service")
-      .populate("doctor");
-
-    if (!appointment) {
-      return res.status(404).json({
-        message: "Appointment not found",
-      });
-    }
-
-    return res.status(200).json({
-      message: "Appointment status updated successfully",
-      appointment,
-    });
-  } catch (error) {
-    console.error("UPDATE APPOINTMENT STATUS ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
+export const updateAppointmentStatus = (req, res) => {
+  if (!req.body.status) {
+    return res.status(400).json({ message: "Status is required" });
   }
+
+  req.body = { status: req.body.status };
+
+  return updateAppointment(req, res);
 };
 
 export const deleteAppointment = async (req, res) => {
-  try {
-    const { id } = req.params;
+  const appointment = await Appointment.findByIdAndDelete(req.params.id);
 
-    if (!id) {
-      return res.status(400).json({
-        message: "Appointment ID is required",
-      });
-    }
-
-    const appointment = await Appointment.findByIdAndDelete(id);
-
-    if (!appointment) {
-      return res.status(404).json({
-        message: "Appointment not found",
-      });
-    }
-
-    return res.status(200).json({
-      message: "Appointment deleted successfully",
-    });
-  } catch (error) {
-    console.error("DELETE APPOINTMENT ERROR:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-      error: error.message,
-    });
+  if (!appointment) {
+    return res.status(404).json({ message: "Appointment not found" });
   }
+
+  return res.status(200).json({ message: "Appointment deleted successfully" });
 };

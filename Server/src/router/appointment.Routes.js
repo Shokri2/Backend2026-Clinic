@@ -12,45 +12,19 @@ import {
 
 import { protect } from "../middleware/protect.Middleware.js";
 import { adminOnly } from "../middleware/adminOnly.middleware.js";
+import { selfOrAdmin } from "../middleware/selfOrAdmin.middleware.js";
 
 const router = express.Router();
 
-// =====================================================
-// CREATE APPOINTMENT
-// =====================================================
-
 router.post("/appointments", protect, createAppointment);
 
-// =====================================================
-// GET USER APPOINTMENTS
-// =====================================================
-
-router.get("/appointments/user/:userId", protect, getUserAppointments);
-
-// =====================================================
-// GET ALL APPOINTMENTS
-// ADMIN
-// =====================================================
+router.get("/appointments/user/:userId", protect, selfOrAdmin("userId"), getUserAppointments);
 
 router.get("/appointments", protect, adminOnly, getAllAppointments);
 
-// =====================================================
-// GET APPOINTMENT BY ID
-// =====================================================
-
 router.get("/appointments/:id", protect, getAppointmentById);
 
-// =====================================================
-// UPDATE APPOINTMENT
-// ADMIN
-// =====================================================
-
 router.put("/appointments/:id", protect, adminOnly, updateAppointment);
-
-// =====================================================
-// UPDATE APPOINTMENT STATUS
-// ADMIN
-// =====================================================
 
 router.put(
   "/appointments/:id/status",
@@ -58,11 +32,6 @@ router.put(
   adminOnly,
   updateAppointmentStatus,
 );
-
-// =====================================================
-// DELETE APPOINTMENT
-// ADMIN
-// =====================================================
 
 router.delete("/appointments/:id", protect, adminOnly, deleteAppointment);
 

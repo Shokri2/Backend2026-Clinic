@@ -11,8 +11,8 @@ import { protect } from "../middleware/protect.Middleware.js";
 import { adminOnly } from "../middleware/adminOnly.middleware.js";
 const route = express.Router();
 
-route.post("/create-menue", protect, createMenuItem);
-route.get("/all-menu",protect, getAllMenu);
+route.post("/create-menu", protect, adminOnly, createMenuItem);
+route.get("/all-menu", protect, getAllMenu);
 route.get("/menu-item/:id", getMenuItemById);
 route.put("/update-menu/:id", protect, adminOnly, updateMenuInfo);
 route.delete("/delete-menu/:id", protect, adminOnly, deleteMenuById);

@@ -38,11 +38,22 @@ const appointmentSchema = new mongoose.Schema(
     // ================= STATUS =================
     status: {
       type: String,
+      enum: ["Booked", "Pending", "Completed", "Cancelled"],
       default: "Booked",
     },
   },
   {
     timestamps: true,
+  },
+);
+
+// A doctor can't have two booked appointments at the same time. The controller
+// checks this first; the index also covers two requests at the same moment.
+appointmentSchema.index(
+  { doctor: 1, date: 1, time: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { doctor: { $exists: true }, status: "Booked" },
   },
 );
 
